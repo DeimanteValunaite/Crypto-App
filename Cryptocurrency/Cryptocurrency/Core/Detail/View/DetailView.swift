@@ -8,9 +8,15 @@
 import SwiftUI
 import Kingfisher
 
+extension Notification.Name {
+    static let chartPriceSelected = Notification.Name("chartPriceSelected")
+}
+
 struct DetailView: View {
     @StateObject var viewModel: DetailViewModel
     @State private var showFullDescription: Bool = false
+    @State private var selectedPrice: Double? = nil
+    @State private var selectedTimestamp: Date? = nil
     private let columns: [GridItem] = [
         GridItem(.flexible()),
         GridItem(.flexible()),
@@ -30,6 +36,118 @@ struct DetailView: View {
                     .padding(.vertical)
                 
                 VStack(spacing: 20) {
+                    // Summary Section
+                    VStack(alignment: .leading, spacing: 16) {
+                        Text(getSummaryTitle())
+                            .font(.title)
+                            .bold()
+                            .foregroundColor(Color.accent)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        // Divider()
+                        
+                        // Price Movement Summary
+                        VStack(alignment: .leading, spacing: 8) {
+                            // Text("Today's Price Movement")
+                            //     .font(.headline)
+                            //     .foregroundColor(Color.theme.secondaryText)
+                            
+                            Text("Bitcoin has shown strong momentum today, gaining 3.2% in the last 24 hours. The cryptocurrency broke through key resistance levels at $45,000, supported by increased institutional buying and positive market sentiment. Trading volume has increased by 25% compared to yesterday, indicating strong market participation.")
+                                .font(.callout)
+                                .foregroundColor(Color.theme.secondaryText)
+                                .lineLimit(nil)
+                        }
+                        
+                        // News Highlights
+                        VStack(alignment: .leading, spacing: 8) {
+                            // Text("News Highlights")
+                            //     .font(.headline)
+                            //     .foregroundColor(Color.theme.secondaryText)
+                            
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                HStack(spacing: 16) {
+                                    // News Card 1
+                                    VStack(alignment: .leading, spacing: 8) {
+                                        HStack {
+                                            Circle()
+                                                .fill(Color.blue)
+                                                .frame(width: 24, height: 24)
+                                            Text("Reuters")
+                                                .font(.caption)
+                                                .foregroundColor(Color.theme.secondaryText)
+                                        }
+                                        
+                                        Text("SEC approves new Bitcoin ETF applications, boosting institutional adoption")
+                                            .font(.callout)
+                                            .foregroundColor(.primary)
+                                            .lineLimit(3)
+                                            .multilineTextAlignment(.leading)
+                                        
+                                        Text("2 hours ago")
+                                            .font(.caption2)
+                                            .foregroundColor(Color.theme.secondaryText)
+                                    }
+                                    .frame(width: 280, height: 120)
+                                    .padding(12)
+                                    .background(Color.gray.opacity(0.1))
+                                    .cornerRadius(12)
+                                    
+                                    // News Card 2
+                                    VStack(alignment: .leading, spacing: 8) {
+                                        HStack {
+                                            Circle()
+                                                .fill(Color.green)
+                                                .frame(width: 24, height: 24)
+                                            Text("Bloomberg")
+                                                .font(.caption)
+                                                .foregroundColor(Color.theme.secondaryText)
+                                        }
+                                        
+                                        Text("Major banks announce cryptocurrency custody services for institutional clients")
+                                            .font(.callout)
+                                            .foregroundColor(.primary)
+                                            .lineLimit(3)
+                                            .multilineTextAlignment(.leading)
+                                        
+                                        Text("4 hours ago")
+                                            .font(.caption2)
+                                            .foregroundColor(Color.theme.secondaryText)
+                                    }
+                                    .frame(width: 280, height: 120)
+                                    .padding(12)
+                                    .background(Color.gray.opacity(0.1))
+                                    .cornerRadius(12)
+                                    
+                                    // News Card 3
+                                    VStack(alignment: .leading, spacing: 8) {
+                                        HStack {
+                                            Circle()
+                                                .fill(Color.orange)
+                                                .frame(width: 24, height: 24)
+                                            Text("CNBC")
+                                                .font(.caption)
+                                                .foregroundColor(Color.theme.secondaryText)
+                                        }
+                                        
+                                        Text("Global regulatory framework discussions gain momentum in G20 summit")
+                                            .font(.callout)
+                                            .foregroundColor(.primary)
+                                            .lineLimit(3)
+                                            .multilineTextAlignment(.leading)
+                                        
+                                        Text("6 hours ago")
+                                            .font(.caption2)
+                                            .foregroundColor(Color.theme.secondaryText)
+                                    }
+                                    .frame(width: 280, height: 120)
+                                    .padding(12)
+                                    .background(Color.gray.opacity(0.1))
+                                    .cornerRadius(12)
+                                }
+                                .padding(.horizontal, 4)
+                            }
+                        }
+                    }
+                    
                     Text("Overview")
                         .font(.title)
                         .bold()
@@ -108,7 +226,13 @@ struct DetailView: View {
             }
             
         }
-        .navigationTitle(viewModel.coin.name)
+        .navigationTitle(selectedPrice != nil ? "$\(selectedPrice!.asCurrencyWith6Decimals())" : "$\(viewModel.coin.currentPrice.asCurrencyWith6Decimals())")
+        .onReceive(NotificationCenter.default.publisher(for: .chartPriceSelected)) { notification in
+            if let chartData = notification.object as? (price: Double, timestamp: Date) {
+                selectedPrice = chartData.price
+                selectedTimestamp = chartData.timestamp
+            }
+        }
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
                 HStack {
@@ -121,6 +245,22 @@ struct DetailView: View {
                         .frame(width: 25, height: 25)
                 }
             }
+        }
+    }
+    
+    private func getSummaryTitle() -> String {
+        let formatter = DateFormatter()
+        formatter.dateStyle = .medium
+        formatter.timeStyle = .short
+        
+        // Use selected timestamp from chart if available, otherwise use current date
+        let dateToUse = selectedTimestamp ?? Date()
+        let calendar = Calendar.current
+        
+        if calendar.isDateInToday(dateToUse) {
+            return "Today's Summary"
+        } else {
+            return formatter.string(from: dateToUse)
         }
     }
 }
